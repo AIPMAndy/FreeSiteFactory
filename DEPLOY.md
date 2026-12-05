@@ -25,7 +25,7 @@ Official guide: https://help.openai.com/en/articles/20001339-creating-and-using-
 
 ### Required pilot regression before public publishing
 
-A confirmed asynchronous file-read race exists in the pinned FreeJSONL source: clicking Clear while a file is still loading can repopulate the input and re-enable download. Do not publish the uncorrected candidate as a new Site. Generate a **review-only** candidate using the existing pinned raw HTML (not a rendered GitHub page):
+A confirmed asynchronous file-read race exists in the pinned FreeJSONL source: clicking Clear while a file is still loading can repopulate the input and re-enable download. Do not publish the uncorrected candidate as a new Site. The exact corrected, locally regression-tested **review-only** HTML is now checked in at [review/freejsonl-candidate.html](review/freejsonl-candidate.html) (Git blob `e5046e5114826a111079720a1fdc4e5c1434be02`). Work/@Sites can import this file directly instead of regenerating it; verify the blob and do not publish it unchanged on a different origin. It is not a deployed website, does not establish permission or quota, and retains the old canonical until the actual primary URL is confirmed. Reproduce the artifact from the pinned raw HTML (not a rendered GitHub page) with:
 
 ```sh
 node freejsonl-regression.mjs index.html 59ec1add782061cce7631fe94f15aa3bd2f5a2e5
