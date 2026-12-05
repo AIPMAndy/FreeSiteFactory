@@ -1,0 +1,45 @@
+# Andy Site Factory
+**An open-source, zero-incremental-cash website factory for useful global web tools.** / 星觉零成本海外网站工厂。
+
+Ship useful browser-side tools, validate real public access, collect genuine usage signals, and improve only what works. No payments, backend AI calls or paid domains required by this starter.
+
+## Quick start
+Requirements: Node.js 20+ (no npm install or runtime dependencies).
+1. From this directory run `node factory.mjs test`.
+2. Copy the example directory and implement your own distinct tool.html and tool.js. Change slug, title, description, intro and **canonical to the actual intended HTTPS public URL**. The example uses example.com as a placeholder and must not be deployed unchanged.
+3. Run `node factory.mjs build example/manifest.json dist`.
+4. Preview locally with `python3 -m http.server 8000 --directory dist/url-codec/public` (or any free local static server).
+5. Follow [DEPLOY.md](DEPLOY.md) for real deployment, then record verified results in [REGISTRY.md](REGISTRY.md).
+
+The builder refuses to overwrite an existing output directory or accept a nonzero cash budget. It produces static HTML, local CSS/JS, sitemap and an assets-only Cloudflare configuration. It does not provision a provider, enforce account-level billing, or mark a site live. Review custom tool source for network calls, privacy and security; renderer checks are not a sandbox.
+
+## First deployment: start here (current blocker)
+The factory has working offline build and verification tools, but the pilot is **BUILT, not LIVE**. See [REGISTRY.md](REGISTRY.md) for its pinned source, candidate URL and evidence. Do not create a second site simply because the first cannot be verified.
+
+There are two supported handoff paths, both conditional on an already authorized Free account and available quota. No payment activation or upgrade.
+- **Existing public pilot:** open its exact candidate HTTPS URL in an authorized network-enabled environment; run `verify.py` against its pinned HTML blob, then test the actual page in a clean browser (desktop, mobile, valid/invalid input, large integer preservation, download and clipboard). Do not migrate or duplicate an already valid canonical URL without a reason.
+- **New Cloudflare static deployment:** prefer Workers Static Assets. Confirm the actual assigned root URL and follow [DEPLOY.md](DEPLOY.md). For a Pages Direct Upload fallback, the official [project creation instructions](https://developers.cloudflare.com/pages/get-started/direct-upload/#create-your-project) describe creating an empty project with Wrangler before uploading assets. In a separately authorized environment with Wrangler already installed, confirm the Free account, create the distinct project, capture its actual assigned production URL, and only then use the pinned source and `prepare_pages.py` to build the ZIP. The dashboard-only fallback requires the URL to be confirmed before publication; if it cannot be confirmed, stop. These are instructions, not evidence of an authorized account or completed deployment.
+
+### Offline regression commands
+From this directory, run the following with existing Node.js 20+ and Python 3.11+ installations; no paid service or dependency install is needed:
+```sh
+node factory.mjs test
+node preflight.mjs --self-test
+python3 artifact.py test
+python3 verify.py --self-test
+python3 prepare_pages.py --self-test
+```
+These are independent local regression suites, not a public browser test. The example manifest remains a local fixture and fails the production canonical gate by design. A real standalone build must use its assigned root HTTPS URL; run preflight and artifact fingerprint checks before handoff as specified in DEPLOY.md. Keep the tested artifact and recorded hash together.
+
+## Production loop
+Demand evidence → unique useful tool → build → functional browser test → free deployment → anonymous public retest → search indexing/real usage → keep, improve or retire.
+Use [PLAN.md](PLAN.md) as the operating protocol. Treat **BUILT**, **BLOCKED**, and **LIVE** as separate states. An HTTP 200 alone is not functional proof. Never count unknown traffic as zero or invented visits.
+
+## Hard cost guardrail
+Incremental cash budget: USD 0. Existing AI subscriptions are optional sunk expenses, not a guarantee of free inference. Free tiers, quotas and terms can change; stop when free capacity or permission is unavailable. Use provider subdomains, and no paid upgrade, billing activation or paid APIs. See [DEPLOY.md](DEPLOY.md).
+
+## Project status
+Starter v0.1: renderer and validation tests, example tool, free hosting decision guide; provider authentication, deployed browser testing, analytics and automatic remote deployment still need setup. The existing pilot is tracked separately. MIT license applies to the newly contributed factory starter files, not third-party resources or unrelated repository content.
+
+## Verify anonymous delivery
+Use Python 3 (standard library only): `python3 verify.py --self-test`. Then run `python3 verify.py <actual-https-url> <expected-index-html-git-blob-sha>` in a network-enabled environment. Obtain the SHA via `git hash-object path/to/index.html` or GitHub's file blob SHA, not the commit SHA. The checker sends an anonymous GET, rejects redirects/non-HTML/non-200 responses and verifies exact delivered HTML bytes. It returns HTTP_VERIFIED or UNVERIFIED (nonzero exit). A provider that transforms HTML will require comparison with the actual deployment artifact; a mismatch is not proof of downtime. Use only trusted public URLs. HTTP_VERIFIED is **not LIVE**: repeat core browser functionality, mobile, JS error and external-asset checks on the actual origin; analytics must remain unknown until measured. DNS failure is not evidence of a site outage. No dependencies or paid service.
