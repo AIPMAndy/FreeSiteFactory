@@ -21,6 +21,7 @@ def prepare(data):
         ("$('sample').onclick=()=>{input.value=", "$('sample').onclick=()=>{uploadGeneration++;input.value="),
         ("$('clear').onclick=()=>{input.value=", "$('clear').onclick=()=>{uploadGeneration++;input.value="),
         ("$('file').onchange=async e=>{const f=", "$('file').onchange=async e=>{const generation=++uploadGeneration;const f="),
+        ("const f=e.target.files[0];if(!f)return;if(f.size>limit)", "const f=e.target.files[0];if(!f)return;input.value='';reset();status.textContent='Reading file...';if(f.size>limit)"),
         ("try{input.value=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(await f.arrayBuffer());run()}catch{fail('Invalid UTF-8 file.')}",
          "try{const bytes=await f.arrayBuffer();if(generation!==uploadGeneration)return;input.value=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes);run()}catch{if(generation===uploadGeneration)fail('Invalid UTF-8 file.')}"),
     ]

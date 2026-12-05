@@ -9,8 +9,8 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 MAX = 25 * 1024 * 1024
-# Known pre-fix FreeJSONL snapshot: retain for review, never package for a new deployment.
-BLOCKED_BLOBS = {'59ec1add782061cce7631fe94f15aa3bd2f5a2e5'}
+# Known defective FreeJSONL snapshots: retain for review, never package for a new deployment.
+BLOCKED_BLOBS = {'59ec1add782061cce7631fe94f15aa3bd2f5a2e5', 'e5046e5114826a111079720a1fdc4e5c1434be02'}
 CANONICAL = re.compile(rb'<link rel="canonical" href="([^"<>]+)">')
 TARGET = re.compile(r'https://[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.pages\.dev/')
 
