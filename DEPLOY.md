@@ -10,6 +10,12 @@ Verified provider references (2026-12-04):
 
 Official guide: https://help.openai.com/en/articles/20001339-creating-and-using-chatgpt-sites (reviewed 2026-12-05 UTC). Building/editing consumes Codex usage; hosting/storage/traffic have separate limits. No fixed site-count limit on eligible Plus/Pro accounts does not mean unlimited hosting or guaranteed zero charges. Confirm the actual account's existing entitlement, remaining capacity, no incremental charge and public-publishing permission before any creation or publishing. Stop at any paid prompt or unavailable permission.
 
+### Sites-specific privacy and search acceptance
+
+The [official Sites guide](https://help.openai.com/en/articles/20001339-creating-and-using-chatgpt-sites) restricts processing sensitive data (see its Limits and unsupported uses section). Before publishing FreeJSONL on Sites, add a visible warning next to input/upload: use only non-sensitive data; never paste credentials, health records, payment-card data or confidential personal records. A warning alone does not certify compliance. Confirm that the deployed runtime performs validation locally, without sending pasted/file contents to a server, connected app, storage, analytics or logs; inspect the browser network using synthetic fixtures only. If the allowed use or actual data handling cannot be verified, stop at BLOCKED. Record the reviewed adaptation and its exact version/hash rather than treating the old review artifact as the new deployed source.
+
+Public sharing allows anonymous visitors with the URL, but does not establish search-engine indexing. Confirm the actual public origin's robots directives, canonical, indexable content and sitemap where supported; record indexing/organic clicks as unknown until separately observed. Never claim SEO traffic based on publication alone.
+
 ### Work/@Sites handoff for FreeJSONL
 
 1. Open [ChatGPT](https://chatgpt.com/) on web or desktop. Inspect the Sites sidebar for an existing FreeJSONL / JSONL validator; reuse its existing Site and saved version rather than creating a duplicate. If the original Pages route is already publicly functional, verify it first; do not promote two competing canonical URLs. If deduplication or account eligibility cannot be confirmed, stop.
