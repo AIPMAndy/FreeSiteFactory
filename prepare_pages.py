@@ -9,6 +9,8 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 MAX = 25 * 1024 * 1024
+# Known pre-fix FreeJSONL snapshot: retain for review, never package for a new deployment.
+BLOCKED_BLOBS = {'59ec1add782061cce7631fe94f15aa3bd2f5a2e5'}
 CANONICAL = re.compile(rb'<link rel="canonical" href="([^"<>]+)">')
 TARGET = re.compile(r'https://[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.pages\.dev/')
 
@@ -18,6 +20,8 @@ def blob_sha(data):
 
 
 def package(source, expected, target):
+    if expected in BLOCKED_BLOBS:
+        raise ValueError('Known defective source; prepare and review the FreeJSONL fix first')
     if not re.fullmatch(r'[0-9a-f]{40}', expected) or blob_sha(source) != expected:
         raise ValueError('Source does not match the reviewed Git blob')
     if not TARGET.fullmatch(target):
@@ -65,7 +69,14 @@ def self_test():
         except ValueError:
             continue
         raise AssertionError('Invalid input accepted')
-    print('PASS: deterministic two-file ZIP, canonical-only rewrite, sitemap, output hash, six rejection cases')
+    for blocked in BLOCKED_BLOBS:
+        try:
+            package(source, blocked, target)
+        except ValueError as exc:
+            assert 'Known defective source' in str(exc)
+        else:
+            raise AssertionError('Known defective blob accepted')
+    print('PASS: deterministic two-file ZIP, canonical-only rewrite, sitemap, output hash, six rejection cases, known-defect gate')
 
 
 def main():
