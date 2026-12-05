@@ -1,7 +1,9 @@
-# Andy Site Factory
+# FreeSiteFactory — Andy Site Factory
 **An open-source, zero-incremental-cash website factory for useful global web tools.** / 星觉零成本海外网站工厂。
 
 Ship useful browser-side tools, validate real public access, collect genuine usage signals, and improve only what works. No payments, backend AI calls or paid domains required by this starter.
+
+This standalone repository is the active project. The original factory directory remains a historical snapshot. Migration baseline: [source snapshot](https://github.com/AIPMAndy/AIPMAndy/tree/0aebfff38fa12ee6668448880544914d48529527/docs/site-factory).
 
 ## Quick start
 Requirements: Node.js 20+ (no npm install or runtime dependencies).
