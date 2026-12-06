@@ -1,7 +1,12 @@
 from pathlib import Path
 import hashlib, sys, json
-from playwright.sync_api import sync_playwright
+# Keep the race gate fail-closed just like browser-acceptance.py.
+if not __debug__:
+ raise SystemExit("Refusing optimized Python: race acceptance requires assertions")
+if len(sys.argv) != 3:
+ raise SystemExit("Usage: browser-races.py <html> <expected-git-blob-sha>")
 raw=Path(sys.argv[1]).read_bytes(); sha=hashlib.sha1(f'blob {len(raw)}\0'.encode()+raw).hexdigest(); assert sha==sys.argv[2],sha
+from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True)
  page=b.new_page(); errs=[]; requests=[]
