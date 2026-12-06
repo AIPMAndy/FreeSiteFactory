@@ -17,6 +17,9 @@ def blob_sha(raw):
 
 
 def main():
+    # Python -O / PYTHONOPTIMIZE removes release-critical assert checks.
+    if not __debug__:
+        raise SystemExit("Refusing optimized Python: release acceptance requires assertions")
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('html', type=Path)
     ap.add_argument('sha', help='Expected Git blob SHA (not commit SHA)')
