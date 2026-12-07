@@ -15,6 +15,9 @@ Requirements: Node.js 20+ (no npm install or runtime dependencies).
 
 The builder refuses to overwrite an existing output directory or accept a nonzero cash budget. It produces static HTML, local CSS/JS, sitemap and an assets-only Cloudflare configuration. It does not provision a provider, enforce account-level billing, or mark a site live. Review custom tool source for network calls, privacy and security; renderer checks are not a sandbox.
 
+## Visual design system (v1 candidate)
+[Apple-inspired original design system](design-system/README.md) is the renderer's single visual standard. New builds inherit shared CSS tokens, one tool CTA, responsive workspace, light/dark mode, reduced motion, accessible author links and local WeChat copy feedback. No additional runtime dependencies or paid assets. The visual CI creates actual before/after screenshots and tests the unchanged URL codec example. A local build is not deployment; the existing FreeJSONL/P8 release gate below remains in force.
+
 ## First deployment: start here (current blocker)
 The factory has working offline build and verification tools, but the pilot is **BUILT, not LIVE**. See [REGISTRY.md](REGISTRY.md) for the existing source, candidate URL and evidence. **Release gate: P8 pending.** Before any new FreeJSONL publication or update, follow [the release source gate](DEPLOY.md#release-source-gate--p8-pending). Reconcile the exact P8 commit, independently review and test the immutable artifact, and stop at BLOCKED if it cannot be retrieved. Older source and review fixtures are for regression or verification of the existing deployment only, not new releases. Do not create a second site simply because the first cannot be verified.
 
