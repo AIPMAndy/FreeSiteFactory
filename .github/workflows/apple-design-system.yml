@@ -1,0 +1,57 @@
+name: Apple-inspired factory quality
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Offline regression
+        run: |
+          node factory.mjs test
+          node preflight.mjs --self-test
+          python3 artifact.py test
+          python3 verify.py --self-test
+          python3 prepare_pages.py --self-test
+          node factory.mjs build example/manifest.json /tmp/asf-after
+      - name: Prepare exact base fixture
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if git cat-file -e "$BASE_SHA:factory.mjs" 2>/dev/null; then
+            mkdir -p /tmp/asf-base
+            git archive "$BASE_SHA" | tar -x -C /tmp/asf-base
+            (cd /tmp/asf-base && node factory.mjs build example/manifest.json /tmp/asf-before)
+            echo "HAS_BASELINE=1" >> "$GITHUB_ENV"
+          fi
+      - run: python -m pip install playwright==1.56.0
+      - run: python -m playwright install --with-deps chromium
+      - name: Real browser screenshots and functionality
+        run: |
+          python -m http.server 8123 --bind 127.0.0.1 --directory /tmp/asf-after/url-codec/public >/tmp/asf-after.log 2>&1 &
+          if [ "${HAS_BASELINE:-0}" = 1 ]; then
+            python -m http.server 8124 --bind 127.0.0.1 --directory /tmp/asf-before/url-codec/public >/tmp/asf-before.log 2>&1 &
+          fi
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8123/ >/dev/null && break; sleep 1; done
+          if [ "${HAS_BASELINE:-0}" = 1 ]; then
+            for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8124/ >/dev/null && break; sleep 1; done
+          fi
+          python review/apple-browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: apple-factory-before-after
+          path: /tmp/asf-qa/
+          retention-days: 14
