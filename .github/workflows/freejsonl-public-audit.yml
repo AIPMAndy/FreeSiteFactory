@@ -10,7 +10,7 @@ permissions:
   contents: read
 jobs:
   public-diagnostic:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
       PILOT_URL: https://aipmandy.github.io/jsonl-validator/
@@ -40,7 +40,6 @@ jobs:
           CHROMIUM="$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
           python review/browser-acceptance.py evidence/pinned.html "$PILOT_BLOB" --public-url "$PILOT_URL" --chromium "$CHROMIUM" | tee evidence/core.json
       - name: Existing public rendered brand diagnostic
-        if: '!cancelled()'
         run: |
           python - <<'PY'
           import os, hashlib, json
