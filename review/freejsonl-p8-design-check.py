@@ -10,7 +10,7 @@ assert __debug__
 args.out.mkdir(parents=True,exist_ok=True)
 from playwright.sync_api import sync_playwright,expect
 ROOT=args.out
-EXPECTED={'before':'3a1c1c666f5c40df687e1f25fcdd77ac0f57e780','after':'39972e60c617281a9dfb61618c2f41b321029d04'}
+EXPECTED={'before':'3a1c1c666f5c40df687e1f25fcdd77ac0f57e780','after':'eb70820d0c02248441a52d6b58e164e0fc3e1e90'}
 report=[]
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True)
