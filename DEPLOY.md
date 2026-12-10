@@ -6,14 +6,20 @@ Verified provider references (2026-12-04):
 - GitHub Pages: https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits — eligible open-source/documentation/noncommercial uses only, not hosting an online business or commercial SaaS. No sensitive transactions.
 - Search guidelines: https://developers.google.com/search/docs/essentials/spam-policies — create unique functional value, not scaled low-value pages.
 
-## Release source gate — P8 pending
+## Existing FreeJSONL GitHub Pages delivery
 
-**Do not publish the older review candidate while P8 is unresolved.** The current release target is the reported local P8 commit `6d85ff2`, which has not yet been retrieved from the remote repository. Its artifact, brand checks and canonical changes are not independently verified. This gate applies to all hosting paths in this document, including existing Pages updates, Sites and Cloudflare. It supersedes older pinned import instructions: those hashes are reproducible regression fixtures only, not permission to publish.
+The approved P8 HTML is **LIVE** at the [original GitHub Pages URL](https://aipmandy.github.io/jsonl-validator/). The [current registry entry](REGISTRY.md#freejsonl-p8-current-delivery) records the release, dated acceptance and both sitemap entries. Use that evidence for existing delivery. A runner DNS error records a check that could not run.
+
+<a name="release-source-gate--p8-pending"></a>
+
+## Release source gate for new publication
+
+**Apply this gate before any new publication, update or change of primary URL.** Reconcile the Factory source for the intended release and independently review its exact artifact, brand checks and canonical. This gate applies to all hosting paths in this document, including future Pages updates, Sites and Cloudflare. Use older pinned import instructions solely to reproduce regression fixtures.
 
 1. On the original P8 worktree, verify the remote is `AIPMAndy/FreeSiteFactory`, inspect the exact commit/diff, and reconcile it against current main through a review branch/PR (no force-push or private evidence). See [the P8 reconciliation entry](REGISTRY.md#2026-12-06-0118-utc--p8-release-gate-and-concrete-reconciliation-handoff).
 2. If the commit cannot be retrieved, or the reviewed deployable artifact cannot be identified, stop at BLOCKED. Do not substitute a fixture, regenerate P8 or create another site.
 3. After review, record the full immutable source commit, exact artifact path and Git blob SHA. Run the offline browser acceptance and race scripts against those exact bytes (see below); review any changed DOM, dependencies, privacy, SEO and branding separately. If an adaptation is required for the chosen host, record its reviewed exported bytes/hash and repeat the relevant tests. Only then proceed with host entitlement, deduplication and public acceptance.
-4. Keep the existing deployed URL unchanged pending verification; the known older production source is not a new release candidate. A provider deployment success does not prove anonymous browser functionality.
+4. Keep the current canonical URL while preparing any future release. Apply the release gate and host-specific acceptance before any authorized update or change of primary URL. A provider deployment success does not prove anonymous browser functionality.
 
 Reproducible fixture checks (not a release authorization; existing Playwright/Chromium only):
 
@@ -49,7 +55,7 @@ Public sharing allows anonymous visitors with the URL, but does not establish se
 
 ### Required pilot regression before public publishing
 
-Two confirmed asynchronous file-read defects exist: the original production source can repopulate cleared input, and the previous review candidate keeps the prior output downloadable while a newly selected file is still reading. The new candidate clears input/output and disables export immediately on selecting a file. Do not publish the uncorrected candidate as a new Site. The exact corrected, locally regression-tested **review-only** HTML is now checked in at [review/freejsonl-candidate.html](review/freejsonl-candidate.html) (Git blob `d3637922e48c2d3ff260be1cfe623a57716eabf5`). This file is a regression fixture while the P8 release gate is pending; do not import it as a replacement for the current release target. It is not a deployed website, does not establish permission or quota, and retains the old canonical until the actual primary URL is confirmed. Reproduce the artifact from the pinned raw HTML (not a rendered GitHub page) with:
+Two asynchronous file-read defects were confirmed in historical sources. The pre-P8 production source could repopulate cleared input, and the previous review candidate kept prior output downloadable while a newly selected file was still reading. The new candidate clears input/output and disables export immediately on selecting a file. Do not publish the uncorrected candidate as a new Site. The exact corrected, locally regression-tested **review-only** HTML is now checked in at [review/freejsonl-candidate.html](review/freejsonl-candidate.html) (Git blob `d3637922e48c2d3ff260be1cfe623a57716eabf5`). Use this file solely for the historical regression checks below. Any new publication requires the reconciled and reviewed release artifact. It is not a deployed website, does not establish permission or quota, and retains the old canonical until the actual primary URL is confirmed. Reproduce the artifact from the pinned raw HTML (not a rendered GitHub page) with:
 
 ```sh
 node freejsonl-regression.mjs index.html 59ec1add782061cce7631fe94f15aa3bd2f5a2e5
