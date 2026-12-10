@@ -21,6 +21,7 @@ jobs:
       - name: Offline regression
         run: |
           node factory.mjs test
+          node brand-regression.mjs shared design-system/brand.js "$(git rev-parse HEAD:design-system/brand.js)"
           node preflight.mjs --self-test
           python3 artifact.py test
           python3 verify.py --self-test

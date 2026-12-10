@@ -32,6 +32,7 @@ Use the existing pilot first; the preferred new hosting path is ChatGPT Sites, f
 From this directory, run the following with existing Node.js 20+ and Python 3.11+ installations; no paid service or dependency install is needed:
 ```sh
 node factory.mjs test
+node brand-regression.mjs shared design-system/brand.js "$(git rev-parse HEAD:design-system/brand.js)"
 node preflight.mjs --self-test
 python3 artifact.py test
 python3 verify.py --self-test
