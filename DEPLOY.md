@@ -18,7 +18,7 @@ The approved P8 HTML is **LIVE** at the [original GitHub Pages URL](https://aipm
 
 1. On the original P8 worktree, verify the remote is `AIPMAndy/FreeSiteFactory`, inspect the exact commit/diff, and reconcile it against current main through a review branch/PR (no force-push or private evidence). See [the P8 reconciliation entry](REGISTRY.md#2026-12-06-0118-utc--p8-release-gate-and-concrete-reconciliation-handoff).
 2. If the commit cannot be retrieved, or the reviewed deployable artifact cannot be identified, stop at BLOCKED. Do not substitute a fixture, regenerate P8 or create another site.
-3. After review, record the full immutable source commit, exact artifact path and Git blob SHA. Run the offline browser acceptance and race scripts against those exact bytes (see below); review any changed DOM, dependencies, privacy, SEO and branding separately. If an adaptation is required for the chosen host, record its reviewed exported bytes/hash and repeat the relevant tests. Only then proceed with host entitlement, deduplication and public acceptance.
+3. After review, record the full immutable source commit, exact artifact path and Git blob SHA. Run the offline browser acceptance, file-read race and clipboard feedback regression scripts against those exact bytes (see below); review any changed DOM, dependencies, privacy, SEO and branding separately. If an adaptation is required for the chosen host, record its reviewed exported bytes/hash and repeat the relevant tests. Only then proceed with host entitlement, deduplication and public acceptance.
 4. Keep the current canonical URL while preparing any future release. Apply the release gate and host-specific acceptance before any authorized update or change of primary URL. A provider deployment success does not prove anonymous browser functionality.
 
 Reproducible fixture checks (not a release authorization; existing Playwright/Chromium only):
@@ -27,6 +27,16 @@ Reproducible fixture checks (not a release authorization; existing Playwright/Ch
 python3 review/browser-acceptance.py review/freejsonl-candidate.html d3637922e48c2d3ff260be1cfe623a57716eabf5
 python3 review/browser-races.py review/freejsonl-candidate.html d3637922e48c2d3ff260be1cfe623a57716eabf5
 ```
+
+For the **reconciled FreeJSONL P8 artifact** (not the historical production file or the fixture above), set `P8_HTML` to the reviewed local HTML path and `P8_BLOB_SHA` to the expected Git blob SHA recorded from the immutable reviewed source. Use that same identity for all three gates:
+
+```sh
+node brand-regression.mjs pilot "$P8_HTML" "$P8_BLOB_SHA"
+python3 review/browser-acceptance.py "$P8_HTML" "$P8_BLOB_SHA"
+python3 review/browser-races.py "$P8_HTML" "$P8_BLOB_SHA"
+```
+
+Run only on trusted, reviewed source. Require all six clipboard mock cases to pass, including both stale-completion orders and stale-denial focus/selection; the mock does not replace actual browser clipboard success/denial, keyboard/touch, visual screenshots or anonymous public-origin verification. A missing script, identity mismatch, failed case or unavailable browser leaves the release BLOCKED. Repeat on any host-adapted artifact using its separately recorded hash. Before remote CI that uploads screenshots, confirm available shared artifact/Packages storage or a verified no-overage spending guard; otherwise retain local evidence and keep remote visual acceptance pending. Standard public-runner compute being free does not itself prove storage headroom (see [Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)).
 
 For a reviewed self-contained deployment artifact, run the acceptance script with its actual local file, exact blob SHA and `--public-url` set to the actual authorized HTTPS canonical. This is an additional gate, not a substitute for normal anonymous browser, network/privacy, SEO or secure clipboard checks. No public test pass means no LIVE.
 
