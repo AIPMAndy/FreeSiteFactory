@@ -1,0 +1,8 @@
+{
+  "use_case": "Before importing event logs into an AI workflow, paste a few JSON Lines records and validate them. Fix any line numbers flagged by the tool, then export a single JSON array. IDs such as 9007199254740993 stay exact in the downloaded text.",
+  "primary_cta": {
+    "label": "Find test data APIs in FreeAPI",
+    "url": "https://github.com/AIPMAndy/FreeAPI/blob/main/categories/test-data.md"
+  },
+  "wechat_note": "FreeJSONL"
+}
