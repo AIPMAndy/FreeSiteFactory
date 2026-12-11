@@ -1,0 +1,132 @@
+name: FreeJSONL public read-only diagnostic
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/freejsonl-public-audit.yml'
+      - 'review/browser-acceptance.py'
+      - 'verify.py'
+  workflow_dispatch:
+    inputs:
+      artifact_budget_verified:
+        description: 'I verified available shared storage and zero additional cash cost'
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  public-diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      PILOT_URL: https://aipmandy.github.io/jsonl-validator/
+      PILOT_BLOB: 3a1c1c666f5c40df687e1f25fcdd77ac0f57e780
+      PILOT_SOURCE: https://raw.githubusercontent.com/AIPMAndy/AIPMAndy.github.io/a992bbe9618fc14b9be726c17dccf6c96727010c/jsonl-validator/index.html
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch pinned existing production source (not P8 release)
+        run: |
+          mkdir -p evidence
+          curl --fail --silent --show-error --max-time 20 --proto '=https' "$PILOT_SOURCE" -o evidence/pinned.html
+          test "$(git hash-object evidence/pinned.html)" = "$PILOT_BLOB"
+      - name: Exact anonymous delivery
+        run: |
+          set -o pipefail
+          python verify.py "$PILOT_URL" "$PILOT_BLOB" | tee evidence/http.json
+      - run: python -m pip install playwright==1.56.0
+      - run: python -m playwright install --with-deps chromium
+      - name: Existing public core functional acceptance
+        run: |
+          set -o pipefail
+          CHROMIUM="$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
+          python review/browser-acceptance.py evidence/pinned.html "$PILOT_BLOB" --public-url "$PILOT_URL" --chromium "$CHROMIUM" | tee evidence/core.json
+      - name: Existing public rendered brand diagnostic
+        run: |
+          python - <<'PY'
+          import os, hashlib, json
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright, expect
+          url = os.environ["PILOT_URL"]
+          blob = os.environ["PILOT_BLOB"]
+          rows = []
+          with sync_playwright() as p:
+              browser = p.chromium.launch()
+              try:
+                  for width in (320, 360, 390, 1280):
+                      for theme in ("light", "dark"):
+                          ctx = browser.new_context(viewport={"width": width, "height": 900}, color_scheme=theme, reduced_motion="reduce", has_touch=width <= 390, service_workers="block")
+                          ctx.grant_permissions(["clipboard-read", "clipboard-write"], origin="https://aipmandy.github.io")
+                          page = ctx.new_page()
+                          page.set_default_timeout(5000)
+                          denied, errors = [], []
+                          page.on("pageerror", lambda e: errors.append(str(e)))
+                          def guard(route):
+                              req = route.request
+                              if req.url == url and req.is_navigation_request() and req.method == "GET" and not req.redirected_from:
+                                  route.continue_()
+                              else:
+                                  denied.append(req.url)
+                                  route.abort()
+                          ctx.route("**/*", guard)
+                          resp = page.goto(url, wait_until="domcontentloaded", timeout=15000)
+                          assert resp and resp.status == 200 and page.url == url
+                          raw = resp.body()
+                          assert hashlib.sha1(f"blob {len(raw)}\0".encode() + raw).hexdigest() == blob, "Unexpected deployed source; no interaction"
+                          assert page.evaluate("isSecureContext")
+                          prefix = f"evidence/public-{width}-{theme}"
+                          page.screenshot(path=prefix+"-initial.png", full_page=True, animations="disabled")
+                          field = page.get_by_label("WeChat ID", exact=True)
+                          expect(field).to_be_visible()
+                          expect(field).to_have_value("AIPMAndy")
+                          btn = page.get_by_role("button", name="Copy WeChat ID", exact=True)
+                          if width <= 390:
+                              btn.tap()
+                          else:
+                              btn.focus()
+                              expect(btn).to_be_focused()
+                              btn.press("Enter")
+                          expect(page.locator("#factory-wechat-status")).to_have_text("WeChat ID copied.")
+                          assert page.evaluate("navigator.clipboard.readText()") == "AIPMAndy"
+                          page.evaluate("Object.defineProperty(navigator.clipboard, 'writeText', {configurable:true, value:()=>Promise.reject(new Error('synthetic denial'))})")
+                          btn.click()
+                          expect(page.locator("#factory-wechat-status")).to_contain_text("manually")
+                          assert field.evaluate("(e) => e.selectionStart===0 && e.selectionEnd===e.value.length")
+                          page.screenshot(path=prefix+"-denial.png", full_page=True, animations="disabled")
+                          links = {}
+                          for label, href in (("personal","https://metaver.vip/"),("company","https://www.a6no1.cn/"),("service","https://metaver.vip/services")):
+                              link = page.locator('a[href="'+href+'"]').first
+                              links[label] = link.is_visible()
+                              if links[label]:
+                                  link.click(trial=True)
+                          assert links["personal"] and links["company"]
+                          assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                          assert not errors, errors
+                          assert not denied, denied
+                          rows.append({"viewport":width,"theme":theme,"wechat_visible":True,"clipboard_readback":True,"simulated_denial_selection":True,"links_actionable":links,"no_overflow":True,"keyboard_or_emulated_touch":True,"no_page_errors":True})
+                          ctx.close()
+              finally:
+                  browser.close()
+          report = {"scope":"existing deployment diagnostic only; not P8 release or LIVE", "url":url,"expected_blob":blob,"samples":rows,"traffic":"unknown","real_device":"not tested","outbound_link_navigation":"not tested"}
+          Path("evidence/brand.json").write_text(json.dumps(report, indent=2))
+          print(json.dumps(report))
+          PY
+      - name: Screenshot retention decision
+        if: ${{ !cancelled() }}
+        env:
+          RETAIN: ${{ github.event_name == 'workflow_dispatch' && inputs.artifact_budget_verified == true }}
+        run: |
+          if [ "$RETAIN" != true ]; then
+            echo "No artifact upload: shared storage headroom not explicitly verified for this run."
+            echo "Diagnostic logs are not retained screenshots or visual release acceptance."
+          fi
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.artifact_budget_verified == true }}
+        with:
+          name: freejsonl-public-diagnostic
+          path: evidence/
+          retention-days: 1
