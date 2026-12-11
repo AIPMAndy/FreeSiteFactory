@@ -65,11 +65,14 @@ export const BRAND_SCRIPT = `(() => {
  "use strict";
  const wechatId = document.getElementById("factory-wechat-id");
  const copyStatus = document.getElementById("factory-wechat-status");
+ let attempt = 0;
  document.getElementById("factory-wechat-copy").addEventListener("click", async () => {
+  const current = ++attempt;
   try {
    await navigator.clipboard.writeText(wechatId.value);
-   copyStatus.textContent = "WeChat ID copied.";
+   if (current === attempt) copyStatus.textContent = "WeChat ID copied.";
   } catch {
+   if (current !== attempt) return;
    wechatId.focus();
    wechatId.select();
    copyStatus.textContent = "Select and copy the WeChat ID manually.";
