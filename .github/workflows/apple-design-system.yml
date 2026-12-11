@@ -3,6 +3,20 @@ on:
   pull_request:
   push:
     branches: [main]
+    paths-ignore:
+      - 'REGISTRY.md'
+      - 'CHANGELOG.md'
+  workflow_dispatch:
+    inputs:
+      baseline_sha:
+        description: 'Reviewed full baseline commit SHA for before/after screenshots'
+        required: true
+        type: string
+      artifact_budget_verified:
+        description: 'I verified available shared storage and zero additional cash cost'
+        required: true
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -29,8 +43,15 @@ jobs:
           node factory.mjs build example/manifest.json /tmp/asf-after
       - name: Prepare exact base fixture
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BASE_SHA: ${{ inputs.baseline_sha || github.event.pull_request.base.sha || github.event.before }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
+          if [ "$EVENT_NAME" = workflow_dispatch ]; then
+            if ! [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]] || ! git cat-file -e "$BASE_SHA:factory.mjs" 2>/dev/null; then
+              echo "BLOCKED: manual visual review requires an available full baseline SHA" >&2
+              exit 1
+            fi
+          fi
           if git cat-file -e "$BASE_SHA:factory.mjs" 2>/dev/null; then
             mkdir -p /tmp/asf-base
             git archive "$BASE_SHA" | tar -x -C /tmp/asf-base
@@ -50,9 +71,18 @@ jobs:
             for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8124/ >/dev/null && break; sleep 1; done
           fi
           python review/apple-browser.py
-      - uses: actions/upload-artifact@v4
+      - name: Screenshot retention decision
         if: always()
+        env:
+          RETAIN: ${{ github.event_name == 'workflow_dispatch' && inputs.artifact_budget_verified == true }}
+        run: |
+          if [ "$RETAIN" != true ]; then
+            echo "No artifact upload: shared storage headroom not explicitly verified for this run."
+            echo "Screenshot files are ephemeral; visual acceptance remains pending without separately retained and reviewed evidence."
+          fi
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.artifact_budget_verified == true }}
         with:
           name: apple-factory-before-after
           path: /tmp/asf-qa/
-          retention-days: 14
+          retention-days: 1
