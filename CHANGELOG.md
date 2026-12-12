@@ -2,6 +2,88 @@
 
 Release and historical LIVE receipts remain in [REGISTRY.md](REGISTRY.md); [PLAN.md](PLAN.md) and [DEPLOY.md](DEPLOY.md) retain all release gates. [Global plan](https://github.com/AIPMAndy/AIPMAndy/blob/main/docs/site-upgrade/PLAN.md).
 
+## 2026-12-12 UTC — split-editor clipboard race regression and repeatable gate
+
+- Portal main advanced to [a872834](https://github.com/AIPMAndy/AIPMAndy.github.io/commit/a872834fb46acd20fa570fb8c51ad17b925f8f1d), changing the separate ice game. FreeJSONL HTML remains blob e1d2dc675cceb070d93169ed7a42a3f87550386a and editor.js remains 7089c2e64151b322db3afbfd5863a0ee7a84ae5e. Previous factory/global-upgrade runs completed; no overlapping open product PR found. Do not treat the portal commit as deployment of the editor. FreeLocalAI advanced to [7b424f2](https://github.com/AIPMAndy/FreeLocalAI/commit/7b424f25c8bcc073725197bf12e765e0bffec7f5), HTML blob 87c982b6141fe2efa977474f06e530bbce0fdba7, with starter recommendation, shared fit filter and optional consultation draft. Source has WeChat and both home links but exact https://metaver.vip/services is absent. New consultation links point to company /contact; rendering, target availability and policy eligibility remain unverified. Preserve noncommercial Pages purpose; review whether new commercial CTAs shift the site's primary purpose before deployment. New local CustomEvents do not prove collected traffic.
+- **New regression beyond stale file export:** a delayed JSON copy success can overwrite Clear/new-validation status; an older denial can steal focus and select output after Clear or replace a newer success. The reverse ordering also corrupts feedback. Independently verified source Git blob identity and executed pinned editor.js in Node 22 with synthetic DOM and controlled clipboard promises. Expanded gate: original 6/15, previous file-read patch d5361fa4590541b9c54d2b6c2d32faade4e4af18 10/15, combined review-only patch a56213a549a32e3e145923d0fd7cd1d9935496c1 15/15. All passed Node syntax; deliberately wrong hash returned nonzero. Tests cover callback feedback/selection, not actual OS clipboard ordering or real DOM. No promotion or production edit.
+- Apply the previous entry's exact file-read patch first, then the following incremental change. Capture revision and copy attempt to prevent stale completions changing current UI. Actual browser copy success/denial, copied bytes, input focus, keyboard/touch, bilingual behavior, light/dark at required widths, before/after screenshots and anonymous public HTTPS remain mandatory.
+
+```diff
+@@ before JSON copy handler
++let copyAttempt=0;
+ $('copy').onclick=async()=>{
+-  try{await navigator.clipboard.writeText(output.value);tell('已复制 JSON。','JSON copied.','good');}
+-  catch{output.focus();output.select();tell('请手动复制选中的 JSON。','Copy the selected JSON manually.');}
++  if($('copy').disabled)return;
++  const attempt=++copyAttempt, generation=revision;
++  const current=()=>attempt===copyAttempt&&generation===revision;
++  try{await navigator.clipboard.writeText(output.value);if(current())tell('已复制 JSON。','JSON copied.','good');}
++  catch{if(current()){output.focus();output.select();tell('请手动复制选中的 JSON。','Copy the selected JSON manually.');}}
+ };
+```
+
+Repeatable offline review harness (save next JavaScript block as split-editor-races.mjs with LF and final newline; expected Git blob 34e4b1c97c424e57abe9b2bc97caf2e51e308407; run with local reviewed editor.js and its full expected blob SHA). No dependency installation or network. Keep as changelog-only review artifact to avoid unrelated CI before authoritative source reconciliation.
+
+```javascript
+// Offline source-level review only; no network, real DOM, or clipboard receipt.
+// Usage: node split-editor-races.mjs /path/to/editor.js expected-git-blob-sha
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+const [path, expected] = process.argv.slice(2);
+if (!path || !/^[a-f0-9]{40}$/.test(expected ?? '')) throw Error('Specify source path and full Git blob SHA');
+const raw = readFileSync(path);
+const sha = createHash('sha1').update(`blob ${raw.length}\0`).update(raw).digest('hex');
+assert.equal(sha, expected, 'Source identity mismatch');
+const script = new vm.Script(raw.toString('utf8'), {filename:path});
+function deferred(){let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});return {promise,resolve,reject};}
+function fixture(){
+  const nodes=new Map(), writes=[];let focused=null;
+  class Element {
+    constructor(){this.value='';this.textContent='';this.dataset={};this.style={};this.hidden=false;this.disabled=false;this.scrollTop=0;this.clientHeight=104;this.children=[];this.attrs=new Map();this.events={};this.classList={remove(){},toggle(){}};this.selections=0;}
+    append(...els){this.children.push(...els)} replaceChildren(...els){this.children=els}
+    get firstElementChild(){return this.children[0]}
+    querySelector(){return this.span??=new Element()}
+    setAttribute(k,v){this.attrs.set(k,v)} getAttribute(k){return this.attrs.get(k)??null} removeAttribute(k){this.attrs.delete(k)}
+    addEventListener(k,f){this.events[k]=f} focus(){focused=this} select(){this.selections++} setSelectionRange(){} scrollIntoView(){}
+  }
+  const $=id=>{if(!nodes.has(id))nodes.set(id,new Element());return nodes.get(id)};
+  const context=vm.createContext({document:{getElementById:$,createElement:()=>new Element(),querySelector:$},window:{addEventListener(){}},navigator:{platform:'Linux',clipboard:{writeText(text){const d=deferred();writes.push({...d,text});return d.promise}}},TextEncoder,TextDecoder,getComputedStyle:()=>({paddingTop:'0'}),t:(_zh,en)=>en,copyLink(){},Blob,URL,setTimeout});
+  script.runInContext(context,{timeout:2000});
+  const load=(file)=>{context.testFile=file;return vm.runInContext('load(testFile)',context,{timeout:2000})};
+  const click=id=>$(id).onclick();
+  const edit=value=>{$('input').value=value;$('input').events.input()};
+  return {$,load,click,edit,writes,focus:()=>focused};
+}
+const data=s=>new TextEncoder().encode(s).buffer;
+const delayed=()=>{const d=deferred();return {...d,file:{size:9,arrayBuffer:()=>d.promise}}};
+const tests=[
+  ['large integer preserved',async f=>{f.click('sample');assert.match(f.$('output').value,/9007199254740993/)}],
+  ['invalid disables export',async f=>{f.click('broken');assert.equal(f.$('download').disabled,true);assert.equal(f.$('copy').disabled,true)}],
+  ['pending validate cannot re-export old data',async f=>{f.click('sample');const d=delayed();const p=f.load(d.file);f.click('validate');const blocked=f.$('download').disabled;d.resolve(data('{"new":1}'));await p;assert.equal(blocked,true);assert.match(f.$('output').value,/"new":1/)}],
+  ['keyboard validate cannot cancel pending read',async f=>{f.click('sample');const d=delayed();const p=f.load(d.file);f.$('input').events.keydown({ctrlKey:true,key:'Enter',preventDefault(){}});d.resolve(data('{"new":2}'));await p;assert.match(f.$('output').value,/"new":2/)}],
+  ['oversize cannot re-export old data',async f=>{f.click('sample');await f.load({size:5*1024*1024+1});f.click('validate');assert.equal(f.$('download').disabled,true)}],
+  ['bad UTF-8 cannot re-export old data',async f=>{f.click('sample');await f.load({size:1,arrayBuffer:async()=>Uint8Array.of(255).buffer});f.click('validate');assert.equal(f.$('download').disabled,true)}],
+  ['clear cancels pending file',async f=>{const d=delayed();const p=f.load(d.file);f.click('clear');d.resolve(data('null'));await p;assert.equal(f.$('input').value,'');assert.equal(f.$('download').disabled,true)}],
+  ['latest selected file wins',async f=>{const a=delayed(),b=delayed();const p=f.load(a.file),q=f.load(b.file);b.resolve(data('2'));await q;a.resolve(data('1'));await p;assert.equal(f.$('output').value,'[\n2\n]\n')}],
+  ['current copy success acknowledges exact output',async f=>{f.click('sample');const p=f.click('copy');assert.equal(f.writes[0].text,f.$('output').value);f.writes[0].resolve();await p;assert.equal(f.$('status').textContent,'JSON copied.')}],
+  ['current copy denial selects current output',async f=>{f.click('sample');const p=f.click('copy');f.writes[0].reject(Error('denied'));await p;assert.equal(f.focus(),f.$('output'));assert.equal(f.$('output').selections,1)}],
+  ['stale copy success cannot overwrite Clear status',async f=>{f.click('sample');const p=f.click('copy');f.click('clear');const status=f.$('status').textContent;f.writes[0].resolve();await p;assert.equal(f.$('status').textContent,status)}],
+  ['stale copy rejection cannot steal focus or select stale output',async f=>{f.click('sample');const p=f.click('copy');f.click('clear');const status=f.$('status').textContent;f.writes[0].reject(Error('denied'));await p;assert.equal(f.$('status').textContent,status);assert.equal(f.focus(),f.$('input'));assert.equal(f.$('output').selections,0)}],
+  ['stale copy after edit cannot overwrite validation status',async f=>{f.click('sample');const p=f.click('copy');f.edit('true');f.click('validate');const status=f.$('status').textContent;f.writes[0].resolve();await p;assert.equal(f.$('status').textContent,status)}],
+  ['older same-revision denial cannot replace newer success',async f=>{f.click('sample');const a=f.click('copy'),b=f.click('copy');f.writes[1].resolve();await b;f.writes[0].reject(Error('denied'));await a;assert.equal(f.$('status').textContent,'JSON copied.');assert.equal(f.$('output').selections,0)}],
+  ['older same-revision success cannot replace newer denial',async f=>{f.click('sample');const a=f.click('copy'),b=f.click('copy');f.writes[1].reject(Error('denied'));await b;const status=f.$('status').textContent;f.writes[0].resolve();await a;assert.equal(f.$('status').textContent,status)}],
+];
+let failures=0;
+for(const [name,test] of tests){try{await test(fixture());console.log('PASS',name)}catch(e){failures++;console.log('FAIL',name,'—',e.message.split('\n')[0])}}
+console.log(`${sha}: ${tests.length-failures}/${tests.length} passed (mock DOM; not a browser receipt)`);
+process.exitCode=failures?1:0;
+```
+
+- Availability: anonymous curl failed DNS (exit 6 / HTTP 000) for both canonical sites; independent public retrieval attempted once per site and failed. Retain last supplied anonymous success 2026-12-12 03:25 Asia/Shanghai; no new live status, screenshots, browser-function evidence or traffic data (unknown). Historical P8 422 is separate and was not retriggered. [PR #3](https://github.com/AIPMAndy/FreeSiteFactory/pull/3) old diagnostic run 47900370244 still queued with zero jobs; no duplicate diagnostic. Global plan v2.30. [Sites](https://help.openai.com/en/articles/20001339-creating-and-using-chatgpt-sites), [Cloudflare](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/), [Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) and [Actions](https://docs.github.com/en/billing/concepts/product-billing/github-actions) official terms rechecked. Sites inherits Always ask; no inventory/publication action exposed and account entitlement/quota/Public permission unverified. BLOCKED; [Work/@Sites handoff](DEPLOY.md#chatgpt-sites-first).
+- Incremental cash for this operation USD 0; account bill not independently read. No paid purchase, new website, production deployment or intentional CI dispatch. Factory main before log fa94631496388688b0ff6a5f2d22916a3c1318e3; Apple workflow ignores changelog-only pushes. Next: reconcile combined patch with authoritative split editor source owner, verify real browser copy/read races and public byte identity. Keep all original gates and existing URLs; do not substitute Air or old fixture for new editor.
+
 ## 2026-12-12 UTC — new upstream source versions; reproduce stale-export regression in FreeJSONL editor
 
 - New independent source changes appeared after the preceding factory pass (not deployed proof): portal [8888e6e](https://github.com/AIPMAndy/AIPMAndy.github.io/commit/8888e6e68e56454f83343206de36b7f02d0c923c) at 16:17:39 UTC changes FreeJSONL to a bilingual split-file editor; pinned HTML blob `e1d2dc675cceb070d93169ed7a42a3f87550386a`, editor.js `7089c2e64151b322db3afbfd5863a0ee7a84ae5e`, editor.css `76fe4660ca23891f2892e465cb53452ef7c20c89`. FreeLocalAI [b6a72ef](https://github.com/AIPMAndy/FreeLocalAI/commit/b6a72ef9ecb6ccc198038800e0d494e1421101a2) at 16:18:43 UTC has HTML blob `4c3b70bd5f0183a9618068416e897af97cce6a95`. Both pinned HTML sources contain visible-markup WeChat/personal/company controls and correct source canonicals, but still omit exact https://metaver.vip/services; actual rendering/copy/links not tested. The old production receipt (FreeJSONL `3a1c1c66`, FreeLocalAI `c5ef4c53`), reproducible old fixture `94af8774`, Air exports `b3d9251d` / `e93da055` and these new source versions are distinct. The new split editor is not the Air export.
