@@ -39,6 +39,7 @@ jobs:
           node preflight.mjs --self-test
           python3 artifact.py test
           python3 verify.py --self-test
+          python3 review/verify-split.py --self-test
           python3 prepare_pages.py --self-test
           node factory.mjs build example/manifest.json /tmp/asf-after
       - name: Prepare exact base fixture
