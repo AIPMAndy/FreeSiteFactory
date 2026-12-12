@@ -2,6 +2,40 @@
 
 Release and historical LIVE receipts remain in [REGISTRY.md](REGISTRY.md); [PLAN.md](PLAN.md) and [DEPLOY.md](DEPLOY.md) retain all release gates. [Global plan](https://github.com/AIPMAndy/AIPMAndy/blob/main/docs/site-upgrade/PLAN.md).
 
+## 2026-12-12 UTC — new upstream source versions; reproduce stale-export regression in FreeJSONL editor
+
+- New independent source changes appeared after the preceding factory pass (not deployed proof): portal [8888e6e](https://github.com/AIPMAndy/AIPMAndy.github.io/commit/8888e6e68e56454f83343206de36b7f02d0c923c) at 16:17:39 UTC changes FreeJSONL to a bilingual split-file editor; pinned HTML blob `e1d2dc675cceb070d93169ed7a42a3f87550386a`, editor.js `7089c2e64151b322db3afbfd5863a0ee7a84ae5e`, editor.css `76fe4660ca23891f2892e465cb53452ef7c20c89`. FreeLocalAI [b6a72ef](https://github.com/AIPMAndy/FreeLocalAI/commit/b6a72ef9ecb6ccc198038800e0d494e1421101a2) at 16:18:43 UTC has HTML blob `4c3b70bd5f0183a9618068416e897af97cce6a95`. Both pinned HTML sources contain visible-markup WeChat/personal/company controls and correct source canonicals, but still omit exact https://metaver.vip/services; actual rendering/copy/links not tested. The old production receipt (FreeJSONL `3a1c1c66`, FreeLocalAI `c5ef4c53`), reproducible old fixture `94af8774`, Air exports `b3d9251d` / `e93da055` and these new source versions are distinct. The new split editor is not the Air export.
+- **P0 regression: stale download after a replacement file begins reading.** Independently copied the exact pinned editor.js, verified local Git blob `7089c2e64151b322db3afbfd5863a0ee7a84ae5e` and Node 22 syntax, then ran its actual JS in a local mock DOM with synthetic data. 4/9 assertions passed, 5 failed: while a new file is pending, Validate exports previous data and invalidates the pending generation; oversize or invalid UTF-8 replacement followed by Validate also re-exports the previous records. Large integer preservation, invalid input disabling export, initial export disabling and Clear cancelling a pending read passed. This is a source-level executable regression, not a public-browser or physical-device result. New releases must not use this unfixed source.
+- Tested minimal **review-only** patch below against that exact editor.js: clear previous input at file selection; ignore Validate/keyboard validation while a file is reading without blocking the internal run on successful completion or intentional sample/Clear actions. Candidate Git blob `d5361fa4590541b9c54d2b6c2d32faade4e4af18`, Node syntax and all 9 focused assertions passed. No production patch, merge or deployment authorized by this evidence. Browser, broader regression, privacy/network, visual and release gates remain outstanding.
+
+```diff
+@@ async function load(file)
+   const generation=++revision;
++  input.value='';
+   reset();
+@@ before input keydown handler
++function requestValidate(){
++  if($('open').getAttribute('aria-busy')==='true')return;
++  run();
++}
+ input.addEventListener('keydown',e=>{
+-  if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();run();}
++  if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();requestValidate();}
+ });
+@@ Validate handler
+-$('validate').onclick=run;
++$('validate').onclick=requestValidate;
+```
+
+Reproduction checklist for the pinned original and patched candidate (synthetic inputs only):
+1. Select Sample, verify exact integer 9007199254740993; Broken must disable Copy and Download.
+2. Select Sample, start a replacement file with delayed arrayBuffer resolving to {"new":1}. Download must disable immediately. Click Validate while pending: Download must stay disabled, previous integer must not appear in output, and resolution must eventually produce the new record.
+3. Select Sample then an over-5-MiB file; click Validate: Download must remain disabled. Repeat using invalid UTF-8 byte FF.
+4. Select Sample, begin delayed read, Clear, resolve read: input must remain empty and Download disabled. The same nine assertions pass on the review patch. Re-run with the real DOM and both languages, keyboard shortcut, repeated selection, download bytes and clipboard, plus the original viewport/theme/visual gates before considering promotion.
+
+- Availability remains independent: anonymous direct GETs for [FreeJSONL](https://aipmandy.github.io/jsonl-validator/) and [FreeLocalAI](https://aipmandy.github.io/FreeLocalAI/) failed local DNS (curl 6 / HTTP 000); independent public reads also unavailable. Retain supplied successful observation 2026-12-12 03:25 Asia/Shanghai; new source hashes are not deployed HTML identities. Service target readable. No new browser/screenshots or traffic evidence (unknown). Historical P8 422 not re-triggered; [PR #3 old run](https://github.com/AIPMAndy/FreeSiteFactory/actions/runs/47900370244) still queued, zero jobs; no rerun. Portal push workflows returned mixed results for other tools, no specific FreeJSONL acceptance; FreeLocalAI push workflow query returned no runs. Do not infer deployment or outage.
+- Factory main before this log `ad6220f49813996414cd192524f03a599db2f40f`; global plan v2.29; prior factory and global-upgrade runs completed. Rechecked latest main on both upstreams before recording; leave their new source untouched to avoid overriding concurrent owner work. Rechecked [Sites](https://help.openai.com/en/articles/20001339-creating-and-using-chatgpt-sites), [Cloudflare](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/), [Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) and [Actions](https://docs.github.com/en/billing/concepts/product-billing/github-actions) policies; Sites remains BLOCKED (no inventory/publish action, inherits Always ask, account entitlement/quota/Public permission unverified), [handoff](DEPLOY.md#chatgpt-sites-first). No paid purchase, new site, intentional CI dispatch or production deployment; this operation's incremental cash USD 0, account bill not independently read. Main Apple workflow ignores CHANGELOG-only pushes. Next: coordinate the exact new split editor regression with its authoritative source owner and independently retest before publication; preserve existing public URLs and all release gates. No assumption that any candidate is deployed.
+
 ## 2026-12-12 UTC — distinguish independently fingerprinted Air review artifacts
 
 - Recovered and independently fingerprinted two exported HTML artifacts for offline review only: earlier brand revision `b3d9251d636977977a9701d56bfb5b3d1beea6de` (15,058 bytes; SHA-256 `afeffe45ff9a91c5b5cd66165ffd3e9fa8bb263350ddc9c99957560b8d6d0e84`) and later line-diagnostics revision `e93da05511528095a72c163eea0a38f5302cbeed` (16,240 bytes; SHA-256 `e23a5db84f9e8d401c1e4aa1e0a68809c6a62fda6ff620679a2175c566d5008b`). Both exact hashes match their dated local review receipt. These are Git **blob** identities, not source commits. Neither is the historical reproducible fixture `94af87746e4dbb9df9d7e2f9560d027730808e9f` or current production blob `3a1c1c666f5c40df687e1f25fcdd77ac0f57e780`. Exact blob lookups in this factory returned 404 for both Air exports; authoritative source commit/branch and generation chain remain unconfirmed. No exported artifact or private review material is published here.
