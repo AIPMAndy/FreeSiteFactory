@@ -73,14 +73,17 @@ jobs:
           fi
           python review/apple-browser.py
       - name: Pinned FreeJSONL review-only browser regression
-        timeout-minutes: 3
+        timeout-minutes: 6
         run: |
           set -euo pipefail
           work=$(mktemp -d)
           trap 'rm -rf "$work"' EXIT
-          curl --fail --silent --show-error --proto '=https' --max-time 30 --output "$work/editor.js" 'https://raw.githubusercontent.com/AIPMAndy/AIPMAndy.github.io/fdd3db37950f4c5359b769cc08c2d6714b7921d0/jsonl-validator/editor.js'
+          for file in index.html editor.js editor.css icon.svg preview.png; do
+            curl --fail --silent --show-error --proto '=https' --max-time 30 --output "$work/$file" "https://raw.githubusercontent.com/AIPMAndy/AIPMAndy.github.io/fdd3db37950f4c5359b769cc08c2d6714b7921d0/jsonl-validator/$file"
+          done
           python3 review/rebuild-split-editor.py "$work/editor.js" "$work/candidate.js"
           python3 review/split-dom-browser.py "$work/editor.js" "$work/candidate.js"
+          python3 review/full-page.py "$work" "$work/candidate.js" /tmp/asf-qa/freejsonl-full-page
       - name: Screenshot retention decision
         if: always()
         env:
