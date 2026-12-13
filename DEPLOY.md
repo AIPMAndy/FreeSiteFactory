@@ -40,6 +40,23 @@ Run only on trusted, reviewed source. Require all six clipboard mock cases to pa
 
 For a reviewed self-contained deployment artifact, run the acceptance script with its actual local file, exact blob SHA and `--public-url` set to the actual authorized HTTPS canonical. This is an additional gate, not a substitute for normal anonymous browser, network/privacy, SEO or secure clipboard checks. No public test pass means no LIVE.
 
+## FreeJSONL split-page release verification (all hosting paths)
+
+The current portal layout is five files, not the historical single-file P8 fixture. A successful `verify.py` check of index.html alone cannot establish which editor.js or CSS the browser received. For a split release, the following is an additional mandatory gate, not a substitute for the original P8 reconciliation above.
+
+1. Resolve the original P8 worktree and reconcile the approved changes with the authoritative [portal source](https://github.com/AIPMAndy/AIPMAndy.github.io/tree/main/jsonl-validator). The [2026-12-13 split-page review receipt](CHANGELOG.md#2026-12-13-utc--exact-split-page-remote-browser-receipt-review-only) covers a pinned upstream and review-only editor patch, not a release. The original short P8 commit `6d85ff2` remains unavailable (422 on 2026-12-13); do not replace it with that receipt or earlier single-file fixtures.
+2. After source reconciliation, generate a reviewed manifest from the exact intended artifact: a JSON object with exactly the keys `index.html`, `editor.js`, `editor.css`, `icon.svg`, `preview.png`, each mapped to its 40-character Git **blob** SHA (not the commit SHA). Obtain each hash with `git hash-object <artifact-file>`; record the full authoritative commit separately. If hosting transforms bytes, review and fingerprint the actual adapted artifact before publication. Do not derive the expected manifest from an unverified public response. If the layout changes, update and test the verifier first.
+3. Use [review/verify-split.py](review/verify-split.py) from the factory root with existing Python 3:
+
+   ```sh
+   python3 review/verify-split.py --self-test
+   python3 review/verify-split.py https://aipmandy.github.io/jsonl-validator/ reviewed-manifest.json
+   ```
+
+   The second command is a read-only check of the existing canonical route, not authorization to deploy. It verifies five anonymous HTTPS responses and rechecks the entry HTML; a failure or unavailable DNS is UNVERIFIED, not proof of downtime. HTTP_VERIFIED is a sampled byte receipt, not an atomic release snapshot or LIVE.
+4. Independently review actual browser screenshots at 360/390/1280px (also 320px where possible), both system themes, keyboard focus, emulated touch, reduced motion and visible brand links. Require actual differentiated colors and readable controls, not merely a matching media-query preference. The pinned [full-page regression](review/full-page.py) intentionally includes an upstream negative control; its 16/16 receipt does not certify theme differentiation or the missing service link. Apply and retest the actual reviewed release, including the applicable exact service URL and copy success/failure, file-read and clipboard races, large integer preservation, uploads, downloads, language switching, privacy and no overflow. Keep browser, device and public-origin evidence separate.
+5. On the authorized actual public URL repeat anonymous core browser interaction, exact asset identity, canonical and indexability checks; document source commit, artifact manifest, screenshots, test receipt and measured traffic (unknown until measured). Preserve the original URL until an authorized, justified migration passes every release gate. No release or new LIVE designation while any required evidence is absent.
+
 ## ChatGPT Sites first
 
 Official guide: https://help.openai.com/en/articles/20001339-creating-and-using-chatgpt-sites (reviewed 2026-12-05 UTC). Building/editing consumes Codex usage; hosting/storage/traffic have separate limits. No fixed site-count limit on eligible Plus/Pro accounts does not mean unlimited hosting or guaranteed zero charges. Confirm the actual account's existing entitlement, remaining capacity, no incremental charge and public-publishing permission before any creation or publishing. Stop at any paid prompt or unavailable permission.
