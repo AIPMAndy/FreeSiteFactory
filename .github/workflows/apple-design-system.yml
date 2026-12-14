@@ -84,6 +84,16 @@ jobs:
           python3 review/rebuild-split-editor.py "$work/editor.js" "$work/candidate.js"
           python3 review/split-dom-browser.py "$work/editor.js" "$work/candidate.js"
           python3 review/full-page.py "$work" "$work/candidate.js" /tmp/asf-qa/freejsonl-full-page
+      - name: Recovered FreeJSONL P8 single-file review-only acceptance
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          candidate=review/recovered/FreeJSONL-P8-lines.html
+          expected=e93da05511528095a72c163eea0a38f5302cbeed
+          test "$(git hash-object "$candidate")" = "$expected"
+          node brand-regression.mjs pilot "$candidate" "$expected"
+          chromium="$(python -c 'from playwright.sync_api import sync_playwright; p = sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
+          python3 review/browser-acceptance.py "$candidate" "$expected" --chromium "$chromium"
       - name: Screenshot retention decision
         if: always()
         env:
