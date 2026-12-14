@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>JSONL Validator & Lossless JSON Converter | FreeJSONL</title><meta name="description" content="Validate JSON Lines and NDJSON, find invalid line numbers, and convert to JSON without rounding large integers. Free, local, no account."><meta name="robots" content="index,follow"><link rel="canonical" href="https://aipmandy.github.io/jsonl-validator/"><style>
+:root{color-scheme:light dark;--asf-bg:#f5f5f7;--asf-paper:#fff;--asf-ink:#1d1d1f;--asf-muted:#52525b;--asf-line:#d2d2d7;--asf-control:#77777e;--asf-action:#0066cc;--asf-link:#005fbd;--asf-focus:#0066cc;--asf-error:#a41932}
+@media(prefers-color-scheme:dark){:root{--asf-bg:#171719;--asf-paper:#232326;--asf-ink:#f5f5f7;--asf-muted:#b5b5bd;--asf-line:#424247;--asf-control:#a1a1a9;--asf-link:#8ac5ff;--asf-focus:#8ac5ff;--asf-error:#ff9eb0}}
+*{box-sizing:border-box}body{margin:0;background:var(--asf-bg);color:var(--asf-ink);font:16px/1.55 system-ui,sans-serif;letter-spacing:-.008em}main{max-width:1120px;margin:auto;padding:clamp(20px,4vw,48px) clamp(16px,4vw,40px)}header{margin:0 auto 32px;max-width:760px;text-align:center}h1{font-size:clamp(32px,5.6vw,60px);line-height:1.06;letter-spacing:-.045em;margin:12px 0 16px;overflow-wrap:anywhere}h2{font-size:21px;line-height:1.2;margin:0 0 12px}p{margin:8px 0;overflow-wrap:anywhere}.brand{font-size:12px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--asf-muted)}.panel{background:var(--asf-paper);border:1px solid var(--asf-line);border-radius:24px;padding:clamp(16px,3vw,32px);margin-bottom:24px}.panel:not([aria-label="Tool"]){background:transparent;border:0;padding:16px 0;margin-bottom:12px;max-width:75ch}.panel:not([aria-label="Tool"]) h2:not(:first-child){margin-top:24px}.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}.cols>div{min-width:0}.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}button,input,textarea{font:inherit;max-width:100%}button{min-height:44px;font-weight:600;cursor:pointer;padding:9px 14px;border:1px solid var(--asf-control);border-radius:12px;background:var(--asf-paper);color:var(--asf-ink)}button.primary{background:var(--asf-action);color:white;border-color:var(--asf-action)}button:disabled{opacity:.55;cursor:not-allowed}:is(a,button,textarea,input):focus-visible{outline:3px solid var(--asf-focus);outline-offset:3px}textarea{display:block;width:100%;min-height:250px;resize:vertical;border:1px solid var(--asf-control);border-radius:12px;padding:12px;font:14px/1.5 ui-monospace,monospace;background:var(--asf-paper);color:var(--asf-ink)}textarea::placeholder{color:var(--asf-muted)}input[type=file]{display:block;min-height:44px;margin-top:6px}input::file-selector-button{min-height:44px;font:inherit;color:var(--asf-ink);background:var(--asf-paper);border:1px solid var(--asf-control);border-radius:8px;padding:6px 10px;cursor:pointer}#errors{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--asf-error);font:13px/1.5 ui-monospace,monospace}#errors:empty{margin:0}#status{font-weight:600}.small{font-size:14px;color:var(--asf-muted)}a{color:var(--asf-link);text-underline-offset:.2em;overflow-wrap:anywhere}footer{font-size:14px;border-top:1px solid var(--asf-line);padding:24px 0 12px;margin:32px 0 0;color:var(--asf-muted)}@media(max-width:680px){.cols{grid-template-columns:minmax(0,1fr);gap:20px}.panel{border-radius:18px}textarea{min-height:180px}header{text-align:left;margin-bottom:24px}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+header{margin-bottom:24px}
+.skip{position:absolute;left:12px;top:-10rem;z-index:2;padding:10px 16px;background:var(--asf-paper);border-radius:10px}
+.skip:focus{top:12px}
+.factory-brand{display:grid;grid-template-columns:auto auto auto;align-items:center;justify-content:center;gap:12px 22px;border-block:1px solid var(--asf-line);margin:20px auto 0;padding:10px 0;text-align:left;font-size:14px}
+.factory-wechat{display:flex;align-items:center;gap:8px;font-weight:600}
+.factory-wechat input{width:106px;font-weight:600;font-size:16px;min-height:44px;padding:5px 7px;color:var(--asf-ink);background:var(--asf-paper);border:1px solid var(--asf-line);border-radius:10px;text-align:center}
+.factory-wechat button{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:600;color:var(--asf-link);padding:8px 12px;background:var(--asf-paper);border-radius:10px;border-color:var(--asf-line)}
+.factory-wechat svg{flex:none}
+.factory-brand a{display:flex;min-height:44px;align-items:center;gap:5px;font-weight:600;line-height:1.3;text-decoration:none;border-radius:6px}
+.factory-brand a small{display:block;font-size:13px;font-weight:500;color:var(--asf-muted);margin-top:2px}
+.factory-brand a svg{flex:none}
+.factory-brand a:hover,.factory-primary-cta:hover{text-decoration:underline}
+.factory-wechat button:hover{border-color:var(--asf-focus)}
+.factory-wechat-note,#factory-wechat-status{font-size:13px;color:var(--asf-muted);margin:7px 0 0}
+#factory-wechat-status:not(:empty){font-size:14px;color:var(--asf-link);font-weight:600}
+#factory-wechat-status:empty{margin:0}
+.factory-primary-cta{display:inline-flex;align-items:center;min-height:44px;max-width:100%;font-weight:600;margin-top:4px;padding:9px 14px;border-radius:12px;color:white;background:var(--asf-action);text-decoration:none}
+footer nav{display:flex;align-items:center;flex-wrap:wrap;gap:0 20px}
+footer a{display:inline-flex;align-items:center;min-height:44px}
+@media(max-width:760px){
+  header{margin-bottom:18px}
+  .factory-brand{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;margin-top:14px;padding:9px 0}
+  .factory-wechat{grid-column:1/-1;justify-content:center}
+  .factory-brand a{justify-content:center}
+}
+@media(max-width:680px){
+  .factory-wechat{justify-content:space-between}
+  .factory-brand a{justify-content:flex-start}
+  .factory-wechat-note{text-align:left}
+  textarea{font-size:16px}
+}
+@media(max-width:359px){
+  main{padding:16px 12px}
+  .brand{letter-spacing:.035em;font-size:11px}
+  h1{font-size:29px;margin:10px 0}
+  .factory-brand{gap:6px 8px}
+  .factory-wechat{gap:5px}
+  .factory-wechat button{padding-inline:9px}
+  .factory-brand a{font-size:13px;gap:2px}
+  .factory-brand a small{font-size:12px}
+  .factory-primary-cta{font-size:14px}
+  .panel{padding:14px}
+  .actions button{padding-inline:10px;font-size:14px}
+}
+@media(max-width:300px){.factory-wechat{flex-wrap:wrap}.factory-brand{grid-template-columns:minmax(0,1fr)}}
+h1,header>p:not(.small){text-wrap:balance}
+@media(max-width:359px){
+  header .small{font-size:13px}
+  #input{min-height:128px}
+}
+@media(min-width:760px) and (max-height:780px){
+  main{padding-top:22px}
+  h1{font-size:clamp(36px,4.1vw,52px)}
+  textarea{min-height:208px}
+}
+#excerpts summary{cursor:pointer;min-height:44px;display:list-item;padding:10px 0;font-weight:600}#excerpt-text{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;color:var(--asf-muted)}
+</style></head><body><main><a class="skip" href="#input">Skip to validator</a><header><div class="brand">FreeJSONL · Open-source developer tool</div><h1>JSONL validator &amp; lossless converter</h1><p>Find broken records in seconds. Convert JSON Lines to a JSON array without rewriting numbers, strings or object keys.</p><p class="small">Free · No sign-up · Your file stays in your browser.</p>
+<nav class="factory-brand" aria-label="Contact and official websites">
+  <div class="factory-wechat">
+    <label for="factory-wechat-id">WeChat ID</label>
+    <input id="factory-wechat-id" value="AIPMAndy" readonly>
+    <button type="button" id="factory-wechat-copy" aria-label="Copy WeChat ID"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="11" rx="2"/><path d="M4 13a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2"/></svg>Copy</button>
+  </div>
+  <a href="https://metaver.vip/" target="_blank" rel="noopener"><span>Personal website<small>AI Chief Andy</small></span><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15 15 5M6 5h9v9"/></svg></a>
+  <a href="https://www.a6no1.cn/" target="_blank" rel="noopener"><span>Company website<small>AndyAwake (星觉科技)</small></span><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15 15 5M6 5h9v9"/></svg></a>
+</nav>
+<p class="factory-wechat-note">When adding on WeChat, mention <strong>FreeJSONL</strong>.</p>
+<p id="factory-wechat-status" aria-live="polite"></p>
+</header><section class="panel" aria-label="Tool"><div class="cols"><div><h2><label for="input">JSONL input</label></h2><textarea id="input" spellcheck="false" placeholder='{"id":1,"name":"Ada"}'></textarea><div class="actions"><button id="validate" class="primary">Validate &amp; convert</button><button id="sample">Load example</button><button id="clear">Clear</button></div><label class="small" for="file">Open a UTF-8 file (up to 5 MiB)</label><input type="file" id="file" accept=".jsonl,.ndjson,.txt,.json"></div><div><h2><label for="output">JSON array output</label></h2><textarea id="output" readonly spellcheck="false" placeholder="Valid records appear here as an array."></textarea><div class="actions"><button id="download" disabled>Download JSON</button><button id="copy" disabled>Copy JSON</button></div></div></div><p id="status" role="status">Paste or open a file to start.</p><pre id="errors" aria-live="polite"></pre><details id="excerpts" hidden><summary>Input excerpts</summary><pre id="excerpt-text"></pre></details></section><section class="panel"><h2>What is JSON Lines?</h2><p>JSONL (also called NDJSON) stores one complete JSON value per line. It is common in structured logs, AI training datasets and batch APIs. Each line must be valid JSON; blank lines and a byte-order mark are invalid. A final newline is allowed.</p><h2>Why lossless conversion?</h2><p>Parsing and re-serializing JavaScript numbers can round large integers. This tool validates syntax, then joins the original records into an array without re-serializing their contents. It validates JSON syntax, not provider-specific training schemas or duplicate keys.</p><p class="small">No server uploads, external libraries or analytics scripts. Files and pasted input are processed in memory.</p></section>
+<section class="panel" aria-label="Example workflow">
+  <h2>Example workflow</h2>
+  <p>Before importing event logs into an AI workflow, paste a few JSON Lines records and validate them. Fix any line numbers flagged by the tool, then export a single JSON array. IDs such as 9007199254740993 stay exact in the downloaded text.</p>
+  <a class="factory-primary-cta" href="https://github.com/AIPMAndy/FreeAPI/blob/main/categories/test-data.md" target="_blank" rel="noopener">Find test data APIs in FreeAPI</a>
+</section>
+<footer><nav aria-label="Official links"><a href="https://metaver.vip/" target="_blank" rel="noopener">AI Chief Andy · Personal website</a>
+<a href="https://www.a6no1.cn/" target="_blank" rel="noopener">AndyAwake (星觉科技) · Company website</a>
+<a href="https://metaver.vip/services" target="_blank" rel="noopener">Services</a></nav>
+<a href="https://github.com/AIPMAndy/AIPMAndy.github.io/tree/main/jsonl-validator">Source code</a> · <a href="https://jsonlines.org/">JSON Lines specification</a></footer></main><script>
+'use strict';const $=id=>document.getElementById(id),input=$('input'),output=$('output'),status=$('status'),errors=$('errors'),limit=5*1024*1024;let uploadGeneration=0,copyAttempt=0;function reset(){copyAttempt++;$('excerpts').hidden=true;$('excerpts').open=false;$('excerpt-text').textContent='';output.value='';$('download').disabled=$('copy').disabled=true;errors.textContent=''}function fail(msg){reset();status.textContent=msg}function run(){reset();const raw=input.value;if(!raw.length){status.textContent='No records to validate.';return}if(new TextEncoder().encode(raw).length>limit){fail('Input exceeds 5 MiB. Split your file first.');return}const good=[],bad=[];let total=0,valid=0,invalid=0;
+const excerpts = [];
+function diagnostic(message) {
+  const v8 = / at position (\d+) \(line 1 column ([1-9]\d*)\)$/.exec(message);
+  if (v8 && Number(v8[1])+1 === Number(v8[2])) {
+    return message.slice(0,v8.index) + ' (column ' + v8[2] + ')';
+  }
+  const gecko = / at line 1 column ([1-9]\d*) of the JSON data$/.exec(message);
+  if (gecko) return message.slice(0,gecko.index) + ' (column ' + gecko[1] + ')';
+  const token = /^(?:(Unexpected token '[\s\S]'), )?((?:\.\.\.)?"[\s\S]*"(?:\.\.\.)?) is not valid JSON$/.exec(message);
+  if (!token) return message;
+  excerpts.push('Record ' + total + ' · ' + token[2]);
+  return token[1] ? token[1] + ' in JSON' : 'Input is not valid JSON';
+}
+function reject(message){invalid++;if(invalid===1)good.length=0;if(bad.length<100)bad.push('Line '+total+': '+diagnostic(message))}for(let start=0;start<raw.length;){const end=raw.indexOf('\n',start),line=raw.slice(start,end===-1?raw.length:end);start=end===-1?raw.length:end+1;total++;const trimmed=line.trim();if(!trimmed){reject('Blank line is not a JSON value');continue}try{JSON.parse(line);valid++;if(!invalid)good.push(trimmed)}catch(e){reject(total===1&&line.charCodeAt(0)===0xFEFF?'UTF-8 BOM is not allowed':e.message)}}status.textContent=valid+' valid / '+invalid+' invalid / '+total+' total';if(invalid){if(excerpts.length){$('excerpt-text').textContent=excerpts.join('\n');$('excerpts').hidden=false}errors.textContent=bad.join('\n')+(invalid>100?'\n… showing first 100 errors':'');return}output.value='[\n'+good.join(',\n')+'\n]\n';$('download').disabled=$('copy').disabled=false}input.addEventListener('input',()=>{uploadGeneration++;reset();status.textContent='Input changed. Validate to refresh.'});$('validate').onclick=run;$('sample').onclick=()=>{uploadGeneration++;input.value='{"id":9007199254740993,"text":"Large integer"}\n{"id":2,"text":"Hello"}\nnull\n';run()};$('clear').onclick=()=>{uploadGeneration++;input.value='';$('file').value='';reset();status.textContent='Paste or open a file to start.'};$('file').onchange=async e=>{const generation=++uploadGeneration;const f=e.target.files[0];if(!f)return;input.value='';reset();status.textContent='Reading file...';if(f.size>limit){fail('File exceeds 5 MiB.');return}try{const bytes=await f.arrayBuffer();if(generation!==uploadGeneration)return;input.value=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes);run()}catch{if(generation===uploadGeneration)fail('Invalid UTF-8 file.')}};$('download').onclick=()=>{const url=URL.createObjectURL(new Blob([output.value],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='converted.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};$('copy').onclick=async()=>{const attempt=++copyAttempt;try{await navigator.clipboard.writeText(output.value);if(attempt===copyAttempt)status.textContent='JSON copied.'}catch{if(attempt!==copyAttempt)return;output.select();status.textContent='Select and copy the output manually.'}};
+</script><script id="factory-brand-script">
+(() => {
+ "use strict";
+ const wechatId = document.getElementById("factory-wechat-id");
+ const copyStatus = document.getElementById("factory-wechat-status");
+ let attempt = 0;
+ document.getElementById("factory-wechat-copy").addEventListener("click", async () => {
+  const current = ++attempt;
+  try {
+   await navigator.clipboard.writeText(wechatId.value);
+   if (current === attempt) copyStatus.textContent = "WeChat ID copied.";
+  } catch {
+   if (current !== attempt) return;
+   wechatId.focus();
+   wechatId.select();
+   copyStatus.textContent = "Select and copy the WeChat ID manually.";
+  }
+ });
+})();
+</script>
+</body></html>
