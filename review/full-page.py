@@ -27,6 +27,75 @@ def check(path, expected):
         raise ValueError(f'Unreviewed bytes: {path.name}')
 
 
+
+# Isolated review variant, not a release. Retain editor geometry and
+# bilingual markup; add one footer link and a neutral semantic palette.
+SERVICE_ANCHOR = '<a href="https://www.a6no1.cn/" target="_blank" rel="noopener" data-en="Company ↗">公司官网 ↗</a>'
+SERVICE_LINK = '<a href="https://metaver.vip/services" target="_blank" rel="noopener" data-en="Services ↗">服务 ↗</a>'
+REVIEW_CSS = """
+:root {
+  --lime:#9acbff; --dim:#b5bdc7; --line:#383c42;
+  --page:#151517; --panel:#202023; --field:#19191c;
+  --control:#2d2d31; --hover:#38383d; --edge:#515158;
+  --text:#f5f5f7; --subtle:#b5bdc7; --muted:#a5adb8;
+  --accent:#a8ceff; --cta:#a8ceff; --cta-text:#111c2c;
+  --cta-hover:#c4deff; --error:#ffb9aa; --error-bg:#332628;
+  --error-border:#9a5e54; --selection:#35496a;
+}
+body {background:var(--page);color:var(--text)}
+header,.console,.numbers,#target {border-color:var(--line)}
+.console {background:var(--panel);box-shadow:none}
+.signal {display:none}
+.format {color:inherit}
+nav,#broken,.bare {color:var(--subtle)}
+button,#open {background:var(--control);border-color:var(--edge)}
+button:enabled:hover,#open:enabled:hover {background:var(--hover)}
+#language,.bare,#broken,.contacts button {background:transparent}
+#language:enabled:hover,.bare:enabled:hover,#broken:enabled:hover,.contacts button:enabled:hover {background:var(--hover)}
+.skip,.statusline {background:var(--panel)}
+.editor {background:var(--field)}
+textarea,.contacts input {color:var(--text)}
+textarea::placeholder,.numbers {color:var(--muted)}
+textarea::selection {background:var(--selection)}
+#output,#records,#status[data-tone="good"] {color:var(--accent)}
+#diagnostics,#errors button,#first-issue {background:var(--error-bg);color:var(--error);border-color:var(--error-border)}
+#diagnostics strong,#errors em,#records.invalid,.numbers b,#status[data-tone="error"] {color:var(--error)}
+#first-issue:enabled:hover,#errors button:enabled:hover {background:var(--error-bg);border-color:var(--error)}
+.run {background:var(--cta);color:var(--cta-text);border-color:var(--cta)}
+.run:enabled:hover {background:var(--cta-hover)}
+:focus-visible,.skip:focus {outline-color:var(--accent)}
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme:light;
+    --lime:#0055ad; --dim:#525760; --line:#d5d6da;
+    --page:#f5f5f7; --panel:#ffffff; --field:#fafafb;
+    --control:#ffffff; --hover:#e9e9ed; --edge:#a4a6ad;
+    --text:#1d1d1f; --subtle:#444851; --muted:#626773;
+    --accent:#0055ad; --cta:#0055ad; --cta-text:#ffffff;
+    --cta-hover:#00448b; --error:#a32c21; --error-bg:#fff2ef;
+    --error-border:#b75347; --selection:#d4e5fc;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,*::before,*::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+"""
+
+
+def build_integrated(folder):
+    # main() checks each upstream blob before copying. Reject ambiguous or
+    # previously applied anchors. Only write a new temporary review folder.
+    entry = folder/'index.html'
+    html = entry.read_bytes().decode('utf-8')
+    if html.count(SERVICE_ANCHOR) != 1 or 'href="https://metaver.vip/services"' in html:
+        raise ValueError('Unexpected service-link source; reconcile before rebuilding')
+    entry.write_bytes(html.replace(SERVICE_ANCHOR, SERVICE_ANCHOR+SERVICE_LINK, 1).encode('utf-8'))
+    css = folder/'editor.css'
+    css.write_bytes(css.read_bytes()+REVIEW_CSS.encode('utf-8'))
+    for name in UPSTREAM:
+        print(f'REVIEW integrated {name} blob={blob((folder/name).read_bytes())}', flush=True)
+
+
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *_):
         pass
@@ -63,8 +132,17 @@ def exercise(browser, origin, variant, width, scheme, screenshots):
         assert page.locator('#factory-wechat-id').is_visible()
         # Known release blocker: do not let the three core brand checks imply full P0 compliance.
         services = page.locator('a[href="https://metaver.vip/services"]').count()
+        assert services == (1 if variant == 'integrated' else 0)
+        if variant == 'integrated':
+            link = page.locator('footer a[href="https://metaver.vip/services"]')
+            expect(link).to_be_visible()
+            expect(link).to_have_text('Services ↗')
+            expect(page.locator('button.run')).to_have_count(1)
         page.keyboard.press('Tab')
         assert page.evaluate("document.activeElement.matches(':focus-visible')")
+        if variant == 'integrated':
+            link.focus()
+            expect(link).to_be_focused()
         sample = page.locator('#sample')
         sample.tap() if mobile else sample.click()
         output = page.locator('#output')
@@ -73,6 +151,12 @@ def exercise(browser, origin, variant, width, scheme, screenshots):
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
         page.screenshot(path=str(screenshots/f'{variant}-{width}-{scheme}.png'), full_page=True, animations='disabled')
         bg = page.locator('body').evaluate('(e)=>getComputedStyle(e).backgroundColor')
+        if variant == 'integrated':
+            expected_bg = 'rgb(245, 245, 247)' if scheme == 'light' else 'rgb(21, 21, 23)'
+            assert bg == expected_bg, f'Wrong rendered theme: {bg}'
+            field_bg = page.locator('#source .editor').evaluate('(e)=>getComputedStyle(e).backgroundColor')
+            assert field_bg == ('rgb(250, 250, 251)' if scheme == 'light' else 'rgb(25, 25, 28)')
+            assert page.locator('html').evaluate('(e)=>getComputedStyle(e).colorScheme') == scheme
         page.locator('#copy').click()
         expect(page.locator('#status')).to_have_text('JSON copied.')
         assert page.evaluate('navigator.clipboard.readText()') == expected
@@ -86,6 +170,10 @@ def exercise(browser, origin, variant, width, scheme, screenshots):
         page.locator('#language').click()
         expect(page.locator('html')).to_have_attribute('lang','zh-CN')
         assert output.input_value() == expected
+        if variant == 'integrated':
+            expect(link).to_have_text('服务 ↗')
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
+            page.screenshot(path=str(screenshots/f'{variant}-{width}-{scheme}-zh.png'), full_page=True, animations='disabled')
         page.locator('#language').click()
         page.locator('#broken').click()
         page.locator('#errors button').first.click()
@@ -101,7 +189,7 @@ def exercise(browser, origin, variant, width, scheme, screenshots):
         held = page.locator('#download').is_disabled() and page.locator('#open').get_attribute('aria-busy') == 'true'
         page.evaluate("async()=>{finish(new TextEncoder().encode('{\"new\":1}\\n').buffer);await pending;}")
         race = held and '"new":1' in output.input_value()
-        assert race == (variant == 'candidate'), f'Unexpected race result: {race}'
+        assert race == (variant != 'baseline'), f'Unexpected race result: {race}'
         page.locator('#sample').click()
         # Permission-denial simulation is intentionally separate from the real clipboard readback.
         page.evaluate("()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:()=>Promise.reject(new Error('denied'))}})")
@@ -136,13 +224,15 @@ def main():
     args.screenshots.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
-        for variant in ['baseline','candidate']:
+        for variant in ['baseline','candidate','integrated']:
             folder = root/variant
             folder.mkdir()
             for name in UPSTREAM:
                 shutil.copyfile(args.source/name, folder/name)
-            if variant == 'candidate':
+            if variant != 'baseline':
                 shutil.copyfile(args.candidate, folder/'editor.js')
+            if variant == 'integrated':
+                build_integrated(folder)
         server = ThreadingHTTPServer(('127.0.0.1',0), partial(Quiet,directory=tmp))
         thread = threading.Thread(target=server.serve_forever,daemon=True)
         thread.start()
@@ -153,7 +243,7 @@ def main():
                     results = []
                     for width in [320,360,390,1280]:
                         for scheme in ['light','dark']:
-                            for variant in ['baseline','candidate']:
+                            for variant in ['baseline','candidate','integrated']:
                                 results.append(exercise(browser,f'http://127.0.0.1:{server.server_port}',variant,width,scheme,args.screenshots))
                 finally:
                     browser.close()
