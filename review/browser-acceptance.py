@@ -93,6 +93,29 @@ def main():
                 # The UI reported success; OS clipboard bytes were not read back.
                 passed.append('clipboard UI success (not OS readback)')
             reject('{}\n{bad}', 'Line 2:'); passed.append('malformed record and export disabled')
+            # The recovered line-fix artifact has a more specific contract than
+            # the older pinned fixtures. Exercise its actual rendered diagnostic
+            # with synthetic data, rather than treating any "Line 2" as proof.
+            if sha == 'e93da05511528095a72c163eea0a38f5302cbeed':
+                reject('{}\n{"a":1 "b":2}', 'Line 2:')
+                diagnostic = err.inner_text()
+                assert re.search(r'\bcolumn 8\b', diagnostic), diagnostic
+                assert not re.search(r'\bline 1\b', diagnostic, re.IGNORECASE), diagnostic
+                expect(page.locator('#excerpts')).to_be_hidden()
+                passed.append('P8 record 2 diagnostic preserves column 8 without parser-local line 1')
+                reject('{}\nnot-json', 'Line 2:')
+                expect(page.locator('#excerpts')).to_be_visible()
+                assert 'not-json' not in err.inner_text(), 'Excerpt leaked into main error'
+                page.locator('#excerpts summary').click()
+                expect(page.locator('#excerpt-text')).to_contain_text('Record 2')
+                expect(page.locator('#excerpt-text')).to_contain_text('not-json')
+                validate('{}')
+                expect(page.locator('#excerpts')).to_be_hidden()
+                expect(page.locator('#excerpt-text')).to_have_text('')
+                expect(err).to_have_text('')
+                assert not page.locator('#excerpts').evaluate('(e) => e.open')
+                expect(download).to_be_enabled()
+                passed.append('P8 token excerpt isolated and cleared on successful revalidation')
             reject('{}\n\n{}', 'Line 2:'); passed.append('blank line rejected')
             reject('\ufeff{}', 'UTF-8 BOM'); passed.append('BOM rejected')
             def upload(name, data):
