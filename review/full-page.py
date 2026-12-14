@@ -82,6 +82,18 @@ textarea::selection {background:var(--selection)}
 """
 
 
+# Parser messages can quote visitor input, e.g. "column 99". Trust only
+# structured parser suffixes and never guess a column from raw input.
+DIAGNOSTIC_HELPER = r"""
+function diagnosticColumn(message,line) {
+  const v8=/ at position (\d+) \(line 1 column ([1-9]\d*)\)$/.exec(message);
+  if(v8 && Number(v8[1])+1===Number(v8[2]) && Number(v8[2])<=line.length+1)return v8[2];
+  const gecko=/ at line 1 column ([1-9]\d*) of the JSON data$/.exec(message);
+  if(gecko && Number(gecko[1])<=line.length+1)return gecko[1];
+}
+"""
+
+
 def build_integrated(folder):
     # main() checks each upstream blob before copying. Reject ambiguous or
     # previously applied anchors. Only write a new temporary review folder.
@@ -92,6 +104,19 @@ def build_integrated(folder):
     entry.write_bytes(html.replace(SERVICE_ANCHOR, SERVICE_ANCHOR+SERVICE_LINK, 1).encode('utf-8'))
     css = folder/'editor.css'
     css.write_bytes(css.read_bytes()+REVIEW_CSS.encode('utf-8'))
+    editor = folder/'editor.js'
+    check(editor, CANDIDATE)
+    js = editor.read_bytes().decode('utf-8')
+    changes = [
+        ('function diagnose(row){', DIAGNOSTIC_HELPER+'function diagnose(row){'),
+        (r'column=error.message.match(/column (\d+)/)?.[1];',
+         'column=diagnosticColumn(error.message,line);'),
+    ]
+    for before, after in changes:
+        if js.count(before) != 1:
+            raise ValueError('Unexpected diagnostic anchor; reconcile before rebuilding')
+        js = js.replace(before, after, 1)
+    editor.write_bytes(js.encode('utf-8'))
     for name in UPSTREAM:
         print(f'REVIEW integrated {name} blob={blob((folder/name).read_bytes())}', flush=True)
 
@@ -175,6 +200,41 @@ def exercise(browser, origin, variant, width, scheme, screenshots):
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
             page.screenshot(path=str(screenshots/f'{variant}-{width}-{scheme}-zh.png'), full_page=True, animations='disabled')
         page.locator('#language').click()
+        if variant == 'integrated':
+            # Actual engine error on record 2; parser-local line 1 must not
+            # replace the physical JSONL record number.
+            field = page.locator('#input')
+            field.fill('null\n{"x":1 x}')
+            page.locator('#validate').click()
+            issue = page.locator('#errors button')
+            expect(issue).to_have_count(1)
+            expect(issue).to_contain_text('Line 2')
+            expect(issue).to_contain_text('near column 8')
+            expect(issue).not_to_contain_text('Line 1')
+            expect(page.locator('#download')).to_be_disabled()
+            issue.click()
+            assert field.evaluate('(e)=>e.value.slice(e.selectionStart,e.selectionEnd)') == '{"x":1 x}'
+            page.locator('#language').click()
+            expect(issue).to_contain_text('第 2 行')
+            expect(issue).to_contain_text('第 8 列附近')
+            page.locator('#language').click()
+            # Negative control: the text "column 99" is visitor input,
+            # not a parser location. No fabricated column or raw excerpt.
+            field.fill('null\ncolumn 99')
+            page.locator('#validate').click()
+            expect(issue).to_contain_text('Line 2')
+            expect(issue).not_to_contain_text('column 99')
+            expect(page.locator('#download')).to_be_disabled()
+            page.locator('#language').click()
+            expect(issue).not_to_contain_text('99')
+            page.locator('#language').click()
+            field.fill('{"id":9007199254740993}\nnull')
+            page.locator('#validate').click()
+            expect(page.locator('#diagnostics')).to_be_hidden()
+            expect(issue).to_have_count(0)
+            expect(output).to_have_value('[\n{"id":9007199254740993},\nnull\n]\n')
+            expect(page.locator('#download')).to_be_enabled()
+            print(f'PASS diagnostic record/column, quoted-input negative control, bilingual recovery {width}px {scheme}', flush=True)
         page.locator('#broken').click()
         page.locator('#errors button').first.click()
         expect(page.locator('#input')).to_be_focused()
