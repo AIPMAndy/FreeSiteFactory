@@ -54,3 +54,7 @@ Starter v0.1: renderer and validation tests, example tool, free hosting decision
 For the current split FreeJSONL pilot, run `python3 review/verify-split.py --self-test`, then follow the five-file manifest procedure in [DEPLOY.md](DEPLOY.md#freejsonl-split-page-release-verification-all-hosting-paths). The HTML-only checker below is for self-contained HTML artifacts or a limited HTML identity check; it is insufficient for a split release.
 
 Use Python 3 (standard library only): `python3 verify.py --self-test`. Then run `python3 verify.py <actual-https-url> <expected-index-html-git-blob-sha>` in a network-enabled environment. Obtain the SHA via `git hash-object path/to/index.html` or GitHub's file blob SHA, not the commit SHA. The checker sends an anonymous GET, rejects redirects/non-HTML/non-200 responses and verifies exact delivered HTML bytes. It returns HTTP_VERIFIED or UNVERIFIED (nonzero exit). A provider that transforms HTML will require comparison with the actual deployment artifact; a mismatch is not proof of downtime. Use only trusted public URLs. HTTP_VERIFIED is **not LIVE**: repeat core browser functionality, mobile, JS error and external-asset checks on the actual origin; analytics must remain unknown until measured. DNS failure is not evidence of a site outage. No dependencies or paid service.
+
+---
+
+微信：`AIPMAndy` · 公司官网：[www.a6no1.cn](https://www.a6no1.cn/) · 个人官网：[metaver.vip](https://metaver.vip/)
